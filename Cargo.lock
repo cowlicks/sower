@@ -411,6 +411,7 @@ checksum = "7f8f80099a98041a3d1622845c271458a2d73e688351bf3cb999266764b81d48"
 [[package]]
 name = "corestore"
 version = "0.2.0"
+source = "git+https://github.com/cowlicks/corestore?branch=manifests#bedee6462dd52f878cdcd180f4ddc280cae8b0f7"
 dependencies = [
  "data-encoding",
  "delegate",
@@ -1321,6 +1322,7 @@ dependencies = [
 [[package]]
 name = "hyperbee"
 version = "0.6.0"
+source = "git+https://github.com/cowlicks/hyperbee?branch=manifests#9a6bb2b20f7fc207aed32bd5036d718734f07474"
 dependencies = [
  "derive_builder 0.12.0",
  "futures-lite 2.7.0",
@@ -1336,6 +1338,7 @@ dependencies = [
 [[package]]
 name = "hyperblobs"
 version = "0.3.0"
+source = "git+https://github.com/cowlicks/hyperblobs?branch=manifests#5e770dd301f1773570a50f403a4d822d668eaf3e"
 dependencies = [
  "async-lock",
  "compact-encoding",
@@ -1379,6 +1382,8 @@ dependencies = [
 [[package]]
 name = "hypercore-protocol"
 version = "0.10.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "71c292c25cb27589b3f432ff642eeb845452a2b5ebc419e7e633bb6c1d216c56"
 dependencies = [
  "async-channel",
  "blake2",
@@ -1420,6 +1425,8 @@ dependencies = [
 [[package]]
 name = "hypercore_schema"
 version = "0.4.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "dbeef7dc5b7a8a93aaa8a754e1a173e9b574b9572e85434060b98c6d6a24b97f"
 dependencies = [
  "blake2",
  "compact-encoding",
@@ -1458,6 +1465,7 @@ dependencies = [
 [[package]]
 name = "hyperdrive"
 version = "0.1.0"
+source = "git+https://github.com/cowlicks/hyperdrive?branch=master#342b3e102e2a24f5233a88e8b7b2e047b063cd43"
 dependencies = [
  "async-lock",
  "blake2",
@@ -2777,6 +2785,7 @@ checksum = "b6f5e870be6c3b371b77fe0ee0bafb859fa4964b4404c27de1d380043c4dda20"
 [[package]]
 name = "udx"
 version = "0.3.1"
+source = "git+https://github.com/datrs/async-udx?branch=main#10509f86649eb77648b5c23ae9975ce9a4c5aea4"
 dependencies = [
  "atomic-instant",
  "bitflags 1.3.2",
@@ -2792,6 +2801,7 @@ dependencies = [
 [[package]]
 name = "udx-udp"
 version = "0.3.1"
+source = "git+https://github.com/datrs/async-udx?branch=main#10509f86649eb77648b5c23ae9975ce9a4c5aea4"
 dependencies = [
  "libc",
  "socket2 0.4.10",

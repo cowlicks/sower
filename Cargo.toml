@@ -15,7 +15,7 @@ corestore = "0.2.0"
 data-encoding = "2.11.1"
 futures = "0.3"
 hyperblobs = "0.3.0"
-hyperdrive = { path = "../drive" }
+hyperdrive = { git = "https://github.com/cowlicks/hyperdrive", branch = "master" }
 hyperswarm = "0.3.0"
 tempfile = "3.27.0"
 tokio = { version = "1.54.2", features = ["macros", "rt", "signal", "time"] }
@@ -37,11 +37,9 @@ tokio = { version = "1.54.2", features = ["io-util", "process"] }
 
 # Unreleased: manifests, and what hyperdrive needs of the crates built on them.
 [patch.crates-io]
-corestore = { path = "../store" }
-hyperbee = { path = "../bee" }
-hyperblobs = { path = "../blobs" }
+corestore = { git = "https://github.com/cowlicks/corestore", branch = "manifests" }
+hyperbee = { git = "https://github.com/cowlicks/hyperbee", branch = "manifests" }
+hyperblobs = { git = "https://github.com/cowlicks/hyperblobs", branch = "manifests" }
 hypercore = { git = "https://github.com/cowlicks/hypercore", branch = "manifests" }
-hypercore-protocol = { path = "../protocol" }
-hypercore_schema = { path = "../schema" }
-# Unreleased: receiving from JS peers without corrupting the data.
-udx = { path = "../async-udx" }
+# Unreleased: receiving from JS peers without corrupting the data, and recovering lost packets faster.
+udx = { git = "https://github.com/datrs/async-udx", branch = "main" }

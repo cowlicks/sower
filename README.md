@@ -41,8 +41,16 @@ hyperdrive 13 can read it too, and `sower` can get a file from a JavaScript driv
 
 # Development
 
-Built against checkouts of the unreleased crates it needs, see the end of `Cargo.toml`. Building
-needs `protoc`.
+Some crates it needs are not released yet, so `Cargo.toml` takes them from branches on GitHub, at the
+commits in `Cargo.lock`. `cargo update` moves them to the latest. Building needs `protoc`.
+
+To work on one of those crates at the same time, point at your checkout in `.cargo/config.toml`, which
+git ignores here. This changes `Cargo.lock`, so don't commit that.
+
+```toml
+[patch.crates-io]
+hypercore = { path = "../core" }
+```
 
 The tests run the program with a DHT of their own, and never touch the public network. To do that by
 hand, run hyperrss's `bootstrap` example and give its address to `--bootstrap`. `RUST_LOG=debug`
