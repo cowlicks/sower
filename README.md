@@ -1,6 +1,7 @@
 # sower: one who plants *seeds*
 
-Share files without a server with anyone:
+Share files with anyone, without a server.
+
 * `sower share <file>` shares the file and prints its `<key>`
 * `sower get <key>` downloads the file with the given `<key>`
 * `sower seed <key>` **seed** the file with the given `<key>`
@@ -8,8 +9,8 @@ Share files without a server with anyone:
 
 `sower` shares a file with [`hypercore`](https://github.com/datrs/hypercore) - anyone with the key can download the file as long as anyone else is seeding it.
 
-## Things to know 
+## You should know
 
 - **Anyone with the key can get the file**, and peers see each other's IP addresses.
 - `sower share` always gives the same key for the same file, its derived a hash of the files contents and metadata.
-- Rerunning `sower seed <key>` and `sower get <key>` pick up where they left off. The data is kept in `~/.sower/seeds/<key>/`, or for `get` in `~/.sower/downloads/<key>/` until the file is saved.
+- Rerunning `sower seed <key>` and `sower get <key>` pick up where they left off. The data is kept in `~/.sower/seeds/<key>/`.
