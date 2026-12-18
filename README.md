@@ -11,5 +11,5 @@ Share files without a server with anyone:
 ## Things to know 
 
 - **Anyone with the key can get the file**, and peers see each other's IP addresses.
-- Rerunning `sower share` for the same file again gives the same key, it is derived from the hash of the file's data.
+- Each `sower share` gives a new random key, even for the same file. Once the sharer stops, only seeders keep that key working.
 - Rerunning `sower seed <key>` and `sower get <key>` pick up where they left off. The data is kept in `~/.sower/seeds/<key>/`, or for `get` in `~/.sower/downloads/<key>/` until the file is saved.
