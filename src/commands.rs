@@ -47,7 +47,7 @@ pub(crate) async fn share(
     check_file_name(name)?;
 
     let open_store = storage.open_temporary().await?;
-    let drive = Hyperdrive::open_writable(&open_store.store).await?;
+    let writable_drive = Hyperdrive::open_writable(&open_store.store).await?;
     let contents = AllowStdIo::new(ShowReadProgress {
         file,
         bytes_read: 0,
@@ -59,7 +59,9 @@ pub(crate) async fn share(
         executable: is_executable(&metadata),
         metadata: None,
     };
-    drive.put_reader(name, contents, &options).await?;
+    writable_drive.put_reader(name, contents, &options).await?;
+    // So that the same file always has the same key, which no one can then change.
+    let drive = writable_drive.immutable_copy(&open_store.store).await?;
     let shared_file = SharedFile::find(&drive).await?;
 
     terminal.show_state("Connecting to the network...");

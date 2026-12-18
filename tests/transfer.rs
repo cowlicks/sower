@@ -111,17 +111,21 @@ impl Sower {
 
     /// Wait for it to end by itself, returning what else it said.
     async fn ends(mut self, successfully: bool) -> Result<String> {
+        let mut said = String::new();
         let ending = async {
-            let mut said = String::new();
             while let Some(line) = self.stderr.next_line().await? {
                 said += &line;
                 said += "\n";
             }
             let status = self.child.wait().await?;
             ensure!(status.success() == successfully, "{status}: {said}");
-            Ok(said)
+            Ok(said.clone())
         };
-        tokio::time::timeout(PATIENCE, ending).await?
+        let result = tokio::time::timeout(PATIENCE, ending).await;
+        result
+            .context("timed out")
+            .flatten()
+            .with_context(|| format!("waiting for it to end after {said:?}"))
     }
 
     /// As Ctrl-C does.
@@ -304,6 +308,39 @@ async fn a_seeder_shares_the_file_once_its_sharer_is_gone() -> Result<()> {
     let getter = setup.sower("carol", &["get", &key, "--output-dir", output_dir])?;
     getter.ends(true).await?;
     assert_eq!(fs::read(carols.join("file"))?, contents);
+    Ok(())
+}
+
+/// The key follows from the file alone: its name, contents and whether it is executable. So
+/// whoever shares the same file shares the same key, and a getter gets it from them all.
+#[tokio::test]
+async fn the_same_file_always_has_the_same_key() -> Result<()> {
+    let setup = Setup::new().await?;
+    let contents = contents(1_000_000);
+    let alices = setup.new_folder("alices")?;
+    let bobs = setup.new_folder("bobs")?;
+    fs::write(alices.join("file"), &contents)?;
+    fs::write(bobs.join("file"), &contents)?;
+    let downloads = setup.new_folder("downloads")?;
+
+    let (_alice, key) = setup.share("alice", &alices.join("file")).await?;
+    let (_bob, bobs_key) = setup.share("bob", &bobs.join("file")).await?;
+    assert_eq!(bobs_key, key);
+    let getter = setup.sower(
+        "carol",
+        &["get", &key, "--output-dir", downloads.to_str().unwrap()],
+    )?;
+    getter.ends(true).await?;
+    assert_eq!(fs::read(downloads.join("file"))?, contents);
+
+    let renamed = setup.path("renamed");
+    fs::write(&renamed, &contents)?;
+    let changed = setup.path("file");
+    fs::write(&changed, [&contents[..], b"!"].concat())?;
+    for other in [renamed, changed] {
+        let (_sharer, other_key) = setup.share("dave", &other).await?;
+        assert_ne!(other_key, key, "{other:?}");
+    }
     Ok(())
 }
 

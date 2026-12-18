@@ -1353,7 +1353,7 @@ dependencies = [
 [[package]]
 name = "hypercore"
 version = "0.17.0"
-source = "git+https://github.com/cowlicks/hypercore?branch=manifests#851c7a5d8f9feb98969633dfad1d90c8f7e23452"
+source = "git+https://github.com/cowlicks/hypercore?branch=manifests#a16084909c049b8c3aa5d2e36d5ea9c71f683346"
 dependencies = [
  "async-broadcast",
  "compact-encoding",
@@ -1465,7 +1465,7 @@ dependencies = [
 [[package]]
 name = "hyperdrive"
 version = "0.1.0"
-source = "git+https://github.com/cowlicks/hyperdrive?branch=master#342b3e102e2a24f5233a88e8b7b2e047b063cd43"
+source = "git+https://github.com/cowlicks/hyperdrive?branch=master#11f68e742437a1b96e8909951ab9cc0defc3d20d"
 dependencies = [
  "async-lock",
  "blake2",
