@@ -12,4 +12,4 @@ Share files without a server with anyone:
 
 - **Anyone with the key can get the file**, and peers see each other's IP addresses.
 - Rerunning `sower share` for the same file again gives the same key, it is derived from the hash of the file's data.
-- Rerunning `sower share <key>` and `sower get <key>` pick up where they left off. The data is kept in in `~/.sower/seeds/<key>/`
+- Rerunning `sower seed <key>` and `sower get <key>` pick up where they left off. The data is kept in `~/.sower/seeds/<key>/`, or for `get` in `~/.sower/downloads/<key>/` until the file is saved.

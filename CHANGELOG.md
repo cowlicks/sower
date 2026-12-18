@@ -10,3 +10,5 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - `sower share`, `get` and `seed`, with progress on both sides.
+- An interrupted `get` picks up where it stopped, as `seed` does, and both say how much they already
+  have.

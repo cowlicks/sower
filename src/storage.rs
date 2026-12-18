@@ -21,6 +21,31 @@ pub(crate) struct OpenStore {
     _held: Held,
 }
 
+/// Why the blocks of a file are kept between runs, which decides where.
+#[derive(Debug, Clone, Copy)]
+pub(crate) enum KeptFor {
+    /// To share the file after it is downloaded, until the user deletes it.
+    Seeding,
+    /// To pick a download up where it stopped. Deleted once the file is saved.
+    Resuming,
+}
+
+impl KeptFor {
+    fn folder(self) -> &'static str {
+        match self {
+            Self::Seeding => "seeds",
+            Self::Resuming => "downloads",
+        }
+    }
+
+    fn doing(self) -> &'static str {
+        match self {
+            Self::Seeding => "seeding",
+            Self::Resuming => "getting",
+        }
+    }
+}
+
 /// Only held on to for what dropping it does.
 #[allow(dead_code)]
 enum Held {
@@ -54,14 +79,16 @@ impl Storage {
     }
 
     /// The store that keeps the file with this key, which may have some or all of it already.
-    pub(crate) async fn open_kept(&self, key: &FileKey) -> Result<OpenStore> {
-        let dir = self.dir.join("seeds").join(key.to_string());
+    pub(crate) async fn open_kept(&self, key: &FileKey, kept_for: KeptFor) -> Result<OpenStore> {
+        let dir = self.kept_dir(key, kept_for);
         fs::create_dir_all(&dir).with_context(|| format!("could not create {dir:?}"))?;
         // Two processes writing to one store would corrupt it.
         let lock = File::create(dir.join("lock"))?;
         match lock.try_lock() {
             Ok(()) => {}
-            Err(TryLockError::WouldBlock) => bail!("another sower is already seeding this file"),
+            Err(TryLockError::WouldBlock) => {
+                bail!("another sower is already {} this file", kept_for.doing())
+            }
             Err(TryLockError::Error(error)) => {
                 return Err(error).with_context(|| format!("could not lock {dir:?}"));
             }
@@ -70,5 +97,15 @@ impl Storage {
             store: Corestore::new_disk(&dir).await?,
             _held: Held::Locked(lock),
         })
+    }
+
+    /// Delete what is kept of the file with this key. Its store must be closed.
+    pub(crate) fn delete_kept(&self, key: &FileKey, kept_for: KeptFor) -> Result<()> {
+        let dir = self.kept_dir(key, kept_for);
+        fs::remove_dir_all(&dir).with_context(|| format!("could not delete {dir:?}"))
+    }
+
+    fn kept_dir(&self, key: &FileKey, kept_for: KeptFor) -> PathBuf {
+        self.dir.join(kept_for.folder()).join(key.to_string())
     }
 }

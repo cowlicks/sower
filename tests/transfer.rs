@@ -90,13 +90,13 @@ struct Sower {
 }
 
 impl Sower {
-    /// Wait for a line with `text` in it.
-    async fn says(&mut self, text: &str) -> Result<()> {
+    /// Wait for a line with `text` in it, and return it.
+    async fn says(&mut self, text: &str) -> Result<String> {
         let mut said = vec![];
         let saying = async {
             while let Some(line) = self.stderr.next_line().await? {
                 if line.contains(text) {
-                    return Ok(());
+                    return Ok(line);
                 }
                 said.push(line);
             }
@@ -147,6 +147,35 @@ fn files_in(dir: &Path) -> Result<Vec<String>> {
     names.collect()
 }
 
+/// How many bytes the files in `dir` and its folders have, or 0 if it is not there.
+fn bytes_under(dir: &Path) -> Result<u64> {
+    if !dir.exists() {
+        return Ok(0);
+    }
+    let mut total = 0;
+    for entry in fs::read_dir(dir)? {
+        let entry = entry?;
+        total += match entry.file_type()?.is_dir() {
+            true => bytes_under(&entry.path())?,
+            false => entry.metadata()?.len(),
+        };
+    }
+    Ok(total)
+}
+
+/// As Ctrl-C does, once it has stored more than `bytes` in `dir`.
+#[cfg(unix)]
+async fn interrupt_once_stored(sower: &mut Sower, dir: &Path, bytes: u64) -> Result<()> {
+    let storing = async {
+        while bytes_under(dir)? <= bytes {
+            tokio::time::sleep(Duration::from_millis(5)).await;
+        }
+        anyhow::Ok(())
+    };
+    tokio::time::timeout(PATIENCE, storing).await??;
+    sower.interrupt().await
+}
+
 #[tokio::test]
 async fn a_file_is_shared_and_both_sides_see_it_finish() -> Result<()> {
     let setup = Setup::new().await?;
@@ -186,7 +215,62 @@ async fn neither_side_leaves_temporary_files() -> Result<()> {
     sharer.interrupt().await?;
 
     assert!(files_in(&setup.path("alice/temporary"))?.is_empty());
-    assert!(files_in(&setup.path("bob/temporary"))?.is_empty());
+    assert!(files_in(&setup.path("bob/downloads"))?.is_empty());
+    Ok(())
+}
+
+/// Big enough that a download can be interrupted at a tenth of it.
+const LARGE_FILE_SIZE: usize = 20_000_000;
+
+#[cfg(unix)]
+#[tokio::test]
+async fn an_interrupted_get_picks_up_where_it_stopped() -> Result<()> {
+    let setup = Setup::new().await?;
+    let contents = contents(LARGE_FILE_SIZE);
+    let original = setup.path("file");
+    fs::write(&original, &contents)?;
+    let downloads = setup.new_folder("downloads")?;
+
+    let (_sharer, key) = setup.share("alice", &original).await?;
+    let kept = setup.path("bob/downloads").join(&key);
+    let get = ["get", &key, "--output-dir", downloads.to_str().unwrap()];
+    let mut getter = setup.sower("bob", &get)?;
+    interrupt_once_stored(&mut getter, &kept, LARGE_FILE_SIZE as u64 / 10).await?;
+    assert!(files_in(&downloads)?.is_empty(), "it finished already");
+
+    let mut getter = setup.sower("bob", &get)?;
+    let already_here = getter.says("Already have").await?;
+    assert_ne!(already_here, "Already have 20.0 MB of it");
+    getter.ends(true).await?;
+    assert_eq!(fs::read(downloads.join("file"))?, contents);
+    assert!(!kept.exists());
+    Ok(())
+}
+
+#[cfg(unix)]
+#[tokio::test]
+async fn an_interrupted_seed_picks_up_where_it_stopped() -> Result<()> {
+    let setup = Setup::new().await?;
+    let original = setup.path("file");
+    fs::write(&original, contents(LARGE_FILE_SIZE))?;
+
+    let (_sharer, key) = setup.share("alice", &original).await?;
+    let kept = setup.path("bob/seeds").join(&key);
+    let mut seeder = setup.sower("bob", &["seed", &key])?;
+    interrupt_once_stored(&mut seeder, &kept, LARGE_FILE_SIZE as u64 / 10).await?;
+
+    let mut seeder = setup.sower("bob", &["seed", &key])?;
+    let already_here = seeder.says("Already have").await?;
+    assert_ne!(already_here, "Already have 20.0 MB of it");
+    seeder.says("Seeding").await?;
+    seeder.interrupt().await?;
+
+    let mut seeder = setup.sower("bob", &["seed", &key])?;
+    assert_eq!(
+        seeder.says("Already have").await?,
+        "Already have 20.0 MB of it"
+    );
+    seeder.says("Seeding").await?;
     Ok(())
 }
 

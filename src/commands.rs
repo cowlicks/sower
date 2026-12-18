@@ -15,14 +15,14 @@ use std::{
 use anyhow::{Context, Result, ensure};
 use futures::{StreamExt, io::AllowStdIo};
 use hyperblobs::{GetOptions, Hyperblobs, PutBlob};
-use hypercore::replication::UpdateOptions;
+use hypercore::{Hypercore, replication::UpdateOptions};
 use hyperdrive::{Entry, Hyperdrive, PutOptions};
 use tempfile::NamedTempFile;
 
 use crate::{
     file_key::FileKey,
     network::{Network, Role},
-    storage::Storage,
+    storage::{KeptFor, Storage},
     terminal::{Progress, Terminal, human_bytes, percent},
 };
 
@@ -106,11 +106,12 @@ async fn download(
     keep_seeding: bool,
 ) -> Result<()> {
     let terminal = Terminal::new();
-    let open_store = if keep_seeding {
-        storage.open_kept(key).await?
+    let kept_for = if keep_seeding {
+        KeptFor::Seeding
     } else {
-        storage.open_temporary().await?
+        KeptFor::Resuming
     };
+    let open_store = storage.open_kept(key, kept_for).await?;
     let drive = Hyperdrive::open(&open_store.store, &key.0).await?;
 
     terminal.show_state("Connecting to the network...");
@@ -134,6 +135,10 @@ async fn download(
         }
 
         terminal.print(&format!("Downloading {shared_file}"));
+        let bytes_here = shared_file.bytes_here(drive.blobs().await?.core());
+        if bytes_here > 0 {
+            terminal.print(&format!("Already have {} of it", human_bytes(bytes_here)));
+        }
         tokio::select! {
             result = drive.download(&shared_file.path) => result?,
             never = show_download(&drive, &shared_file, &terminal) => match never? {},
@@ -155,7 +160,12 @@ async fn download(
     };
     network
         .replicate_during(&open_store.store, downloading)
-        .await
+        .await?;
+    if let KeptFor::Resuming = kept_for {
+        drop((drive, open_store));
+        storage.delete_kept(key, kept_for)?;
+    }
+    Ok(())
 }
 
 /// The one file in a drive.
@@ -208,10 +218,11 @@ impl SharedFile {
         self.blob.block_offset..self.blob.block_offset + self.blob.block_length
     }
 
-    /// About how many bytes this many of its blocks have. All but the last are the same size.
-    fn bytes_in_blocks(&self, block_count: u64) -> u64 {
+    /// About how many of its bytes `blobs_core` has. All but its last block are the same size.
+    fn bytes_here(&self, blobs_core: &Hypercore) -> u64 {
+        let blocks_here = self.blocks().filter(|index| blobs_core.has(*index)).count();
         let total = self.blob.block_length.max(1);
-        (u128::from(self.blob.byte_length) * u128::from(block_count) / u128::from(total)) as u64
+        (u128::from(self.blob.byte_length) * blocks_here as u128 / u128::from(total)) as u64
     }
 }
 
@@ -283,8 +294,7 @@ async fn show_download(
     let core = drive.blobs().await?.core();
     let mut progress = Progress::new(shared_file.blob.byte_length);
     loop {
-        let blocks_here = shared_file.blocks().filter(|index| core.has(*index));
-        let done_bytes = shared_file.bytes_in_blocks(blocks_here.count() as u64);
+        let done_bytes = shared_file.bytes_here(core);
         let peers = match core.peer_count() {
             1 => "1 peer".into(),
             count => format!("{count} peers"),
