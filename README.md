@@ -6,7 +6,7 @@ Share files without a server with anyone:
 * `sower seed <key>` **seed** the file with the given `<key>`
 * `sower --help` helps you
 
-`sower` shares a file with [`hypercore`][(https://github.com/datrs/hypercore) - anyone with the key can download the file as long as anyone else is seeding it.
+`sower` shares a file with [`hypercore`](https://github.com/datrs/hypercore) - anyone with the key can download the file as long as anyone else is seeding it.
 
 ## Things to know 
 
